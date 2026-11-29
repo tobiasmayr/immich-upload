@@ -885,7 +885,8 @@ def process(folder: Path, args, api: Immich, media_ext, sidecar_ext, log: Log) -
     if row and verified(row) and not (args.force or args.recheck or args.delete):
         if row.get("Files") == str(len(s.media)):
             print(f"  Already uploaded and verified ({row['Files']} files, see the log). "
-                  "Skipping; --recheck to check it against Immich again.")
+                  "Skipping; --recheck to check it against Immich again"
+                  + (", -f to set --date/--place on these files." if args.date or args.place else "."))
             return True
         print(f"  Verified before with {row.get('Files')} files, now {len(s.media)}: checking again.")
 
@@ -914,7 +915,8 @@ def process(folder: Path, args, api: Immich, media_ext, sidecar_ext, log: Log) -
     # 3. dates and places. Files already in Immich keep theirs, unless --force (a re-upload) is given.
     cands = [m for m in s.media if m.state in ("existing", "pending")] if args.force else todo
     if existing and not args.force and (args.date or args.place):
-        print(f"  The {files(len(existing))} already in Immich keep their date and place (--force to redo them).")
+        print(f"  The {files(len(existing))} already in Immich keep their date and place: --date and --place "
+              "apply only to files uploaded now (-f to set them on these too).")
     plan = meta_plan(cands, args, folder, s.media)
     if not plan_ok(plan, args):
         print("  Skipped, nothing uploaded or changed.")
@@ -1289,14 +1291,14 @@ def plan_ok(plan: MetaPlan, args) -> bool:
             print(f"  {will} the date {args.date.isoformat()} on {files(len(fill))}"
                   + (", one second apart in file name order" if len(fill) > 1 else "")
                   + (f" (--force: overwriting the date of {over})" if over else ""))
-        else:
+        elif plan.cands:
             print("  Every file to upload has a date; --date is not needed here.")
     if args.place:
         if plan.places:
             over = sum(m.meta.gps for m in plan.cands if m.rel in plan.places)
             print(f"  {will} the place {args.place_name} on {files(len(plan.places))}"
                   + (f" (--force: overwriting the location of {over})" if over else ""))
-        else:
+        elif plan.cands:
             print("  Every file to upload has a location; --place is not needed here.")
     from_folder = [r for r, src in plan.named.items() if src.startswith("folder")]
     if args.force or not (plan.have_date or plan.have_place or from_folder):
@@ -1739,7 +1741,8 @@ def preview(folder: Path, args, log: Log, api: Immich | None, media_ext, sidecar
         first, last = taken[0], taken[-1]
         line += f", taken {first}" + (f" to {last[11:] if last[:10] == first[:10] else last}" if last != first else "")
     if skip:
-        print(line + "; skipped: verified in the log (--recheck to check it against Immich again)")
+        print(line + "; skipped: verified in the log (--recheck to check it against Immich again"
+              + (", -f to set --date/--place on these files)" if args.date or args.place else ")"))
         return True
     existing = sum(m.state == "existing" for m in s.media)
     failed = [m for m in s.media if m.state == "failed"]
@@ -1754,6 +1757,9 @@ def preview(folder: Path, args, log: Log, api: Immich | None, media_ext, sidecar
           + (f", {in_trash} in the trash (--restore-trashed would restore {'it' if in_trash == 1 else 'them'}, "
              "--trashed-ok would accept " + ('it' if in_trash == 1 else 'them') + ")"
              if in_trash else "") + (f", {rejected} rejected" if rejected else ""))
+    if existing and not args.force and (args.date or args.place):
+        print(f"  The {files(existing)} already in Immich keep their date and place: --date and --place "
+              "apply only to files uploaded now (-f to set them on these too)")
     counted = "of them" if not args.force else "with --force, of all"
 
     if plan.stop:

@@ -290,6 +290,18 @@ def test_date_never_touches_files_already_in_immich(run, immich, folder):
     assert immich.by_name("new.jpg")["date"] and immich.by_name("new.jpg")["lat"] == 41.9
 
 
+def test_place_on_uploaded_folder_points_to_force(run, immich, folder):
+    photo(folder, "a.jpg", "2015:05:05 05:05:05")
+    assert run(folder)[0] == 0
+    rc, out = run("--place", "41.9, 12.5", folder)
+    assert rc == 0 and "-f to set --date/--place on these files" in out
+    rc, out = run("--recheck", "--place", "41.9, 12.5", folder)
+    assert rc == 0 and "-f to set them on these too" in out and "has a location" not in out
+    assert immich.by_name("a.jpg")["lat"] is None
+    rc, out = run("-f", "--place", "41.9, 12.5", folder)
+    assert rc == 0 and immich.by_name("a.jpg")["lat"] == 41.9
+
+
 def test_mixed_dates_ask_and_no_uploads_nothing(run, immich, folder):
     photo(folder, "a.jpg", "2015:05:05 05:05:05")
     photo(folder, "scan.jpg")

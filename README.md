@@ -110,7 +110,8 @@ and lack a date or place:
 - **Times.** Without a time, `--date` means 12:00 (this computer's time zone). Files are
   set one second apart in file name order, so scans keep their order.
 - **`--force`** applies them to every file, also those already in Immich, overwriting
-  their places and any dates that don't match, without asking.
+  their places and any dates that don't match, without asking. To add a place to a folder
+  you already uploaded: `immich-upload.py -f --place "Rome" FOLDER`.
 
 `--date-from-name` tries two steps; the output says which one dated a file, or why not:
 
